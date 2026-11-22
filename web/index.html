@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThreatFlow · SOC Overview</title>
+  <meta name="description" content="ThreatFlow — multi-agent SOC dashboard: detect, investigate, respond.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322c3f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary">
+      <a class="brand" href="#/overview" aria-label="ThreatFlow home">
+        <span class="brand-mark" data-icon="shield-check"></span>
+        <span class="brand-name">Threat<span>Flow</span></span>
+      </a>
+      <nav class="nav">
+        <a href="#/overview" data-route="overview"><span data-icon="house"></span>Overview</a>
+        <a href="#/events" data-route="events"><span data-icon="activity"></span>Live Events</a>
+        <a href="#/agents" data-route="agents"><span data-icon="bot"></span>AI Agents</a>
+        <a href="#/incidents" data-route="incidents"><span data-icon="shield-alert"></span>Incidents</a>
+        <a href="#/mitre" data-route="mitre"><span data-icon="waypoints"></span>MITRE ATT&amp;CK</a>
+        <a href="#/reports" data-route="reports"><span data-icon="file-text"></span>Reports</a>
+      </nav>
+      <div class="soc-status" id="soc-status">
+        <div class="soc-status-row"><span class="dot dot-ok" id="soc-dot"></span><strong id="soc-label">SOC Online</strong></div>
+        <div class="soc-status-sub">Last updated</div>
+        <div class="soc-status-time" id="soc-updated">—</div>
+      </div>
+      <div class="sidebar-art" aria-hidden="true" id="sidebar-art"></div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="search" id="search">
+          <span data-icon="search"></span>
+          <input id="search-input" type="search" placeholder="Search logs, IPs, or threat indicators..." autocomplete="off" aria-label="Search">
+          <div class="search-results popover" id="search-results" hidden></div>
+        </div>
+        <div class="topbar-right">
+          <div class="pop-anchor">
+            <button class="status-pill" id="status-pill" aria-haspopup="true" aria-expanded="false">
+              <span class="dot dot-ok" id="status-dot"></span><span id="status-text">Operational</span><span data-icon="chevron-down"></span>
+            </button>
+            <div class="popover status-pop" id="status-pop" hidden></div>
+          </div>
+          <span class="topbar-divider"></span>
+          <div class="pop-anchor">
+            <button class="icon-btn" id="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+              <span data-icon="bell"></span><span class="badge" id="bell-badge" hidden>0</span>
+            </button>
+            <div class="popover notif-pop" id="notif-pop" hidden></div>
+          </div>
+          <div class="pop-anchor">
+            <button class="avatar" id="avatar" aria-label="Analyst profile">A</button>
+            <div class="popover profile-pop" id="profile-pop" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-modal="true"></aside>
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="/assets/js/main.js"></script>
+</body>
+</html>

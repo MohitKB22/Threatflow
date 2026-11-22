@@ -5,6 +5,7 @@ Usage:
   python main.py --mode eval        # Run full training evaluation
   python main.py --mode test        # Run pytest suite
   python main.py --mode single      # Analyse a single log line (interactive)
+  python main.py --mode serve       # Run the web dashboard (http://localhost:8000)
 """
 
 import argparse
@@ -136,10 +137,20 @@ def eval_mode():
 def test_mode():
     """Run the pytest suite."""
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests/test_agents.py", "-v", "--tb=short"],
+        [sys.executable, "-m", "pytest", "tests", "-v", "--tb=short"],
         capture_output=False
     )
     sys.exit(result.returncode)
+
+
+def serve_mode(host: str, port: int):
+    """Run the dashboard: FastAPI API + live simulator + web UI."""
+    import uvicorn
+    from server.app import create_app
+
+    print(f"\nThreatFlow dashboard → http://{'localhost' if host in ('0.0.0.0', '127.0.0.1') else host}:{port}")
+    print(f"API docs            → http://localhost:{port}/api/docs\n")
+    uvicorn.run(create_app(), host=host, port=port, log_level="info")
 
 
 def single_mode():
@@ -174,10 +185,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="SOC AI Multi-Agent System")
     parser.add_argument(
         "--mode",
-        choices=["demo", "eval", "test", "single"],
+        choices=["demo", "eval", "test", "single", "serve"],
         default="demo",
         help="Execution mode (default: demo)"
     )
+    parser.add_argument("--host", default="127.0.0.1", help="serve mode: bind address")
+    parser.add_argument("--port", type=int, default=8000, help="serve mode: port")
     args = parser.parse_args()
 
     if args.mode == "demo":
@@ -188,3 +201,5 @@ if __name__ == "__main__":
         test_mode()
     elif args.mode == "single":
         single_mode()
+    elif args.mode == "serve":
+        serve_mode(args.host, args.port)

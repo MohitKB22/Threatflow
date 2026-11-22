@@ -1,267 +1,975 @@
 {
-  "overall_system_score": 0.915,
-  "overall_grade": "A+ (Excellent)",
-  "per_agent": {
-    "log_triage": 0.993,
-    "anomaly_detection": 0.813,
-    "threat_correlation": 0.8338,
-    "mitigation_planning": 1.0,
-    "incident_report": 0.975,
-    "full_pipeline": 0.875
-  },
-  "pytest_tests": "68/68 passed",
-  "total_training_samples": 44,
-  "pipeline_scenarios": [
-    {
-      "scenario": "Brute-Force \u2192 Privilege Escalation \u2192 Exfiltration",
-      "score": 0.75,
-      "severity_predicted": "High",
-      "severity_expected": "Critical",
-      "severity_match": 0.5,
-      "stages_found": 18,
-      "stages_required_min": 3,
-      "key_findings": [
-        "Severity assessed as High.",
-        "11 behavioural anomaly/anomalies detected.",
-        "Attack progression identified: Initial Access \u2192 Execution \u2192 Privilege Escalation \u2192 Defense Evasion \u2192 Lateral Movement \u2192 Exfiltration.",
-        "Likely objective(s): Data theft / intellectual property exfiltration; Domain compromise / persistent access.",
-        "Overall Risk: HIGH \u2014 highest-risk anomaly: Password Spraying"
-      ],
-      "elapsed_ms": 2.37,
-      "pipeline_log": [
+  "overall_system_score": 0.7288,
+  "overall_grade": "B  (Good)",
+  "agents_tested": 6,
+  "timestamp": "2026-11-22T11:07:30.089459+00:00",
+  "per_agent_results": {
+    "log_triage": {
+      "agent": "LogTriageAgent",
+      "samples_tested": 25,
+      "average_score": 0.9311,
+      "min_score": 0.5455,
+      "max_score": 1.0,
+      "grade": "A+ (Excellent)",
+      "errors": 0,
+      "avg_latency_ms": 0.29,
+      "sample_results": [
         {
-          "step": "Step 1: Log Triage",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.513276+00:00"
+          "sample_id": 0,
+          "score": 0.5455,
+          "field_scores": {
+            "timestamp": 0.0,
+            "hostname": 0.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "process": 0.0,
+            "action": 0.0,
+            "result": 0.0,
+            "classification": 1.0,
+            "noise_level": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 4.31,
+          "status": "success"
         },
         {
-          "step": "Step 1: Log Triage",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.513591+00:00",
-          "severity": "High"
+          "sample_id": 1,
+          "score": 0.75,
+          "field_scores": {
+            "timestamp": 1.0,
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "event_id": 1.0,
+            "domain": 0.0,
+            "action": 0.0,
+            "result": 0.0,
+            "classification": 1.0,
+            "noise_level": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.22,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.513596+00:00"
+          "sample_id": 2,
+          "score": 0.6154,
+          "field_scores": {
+            "timestamp": 1.0,
+            "hostname": 1.0,
+            "username": 1.0,
+            "process": 1.0,
+            "event_id": 1.0,
+            "file_path": 1.0,
+            "domain": 0.0,
+            "action": 0.0,
+            "result": 0.0,
+            "classification": 1.0,
+            "noise_level": 0.0,
+            "severity": 1.0,
+            "escalation": 0.0
+          },
+          "elapsed_ms": 0.47,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.513701+00:00",
-          "anomalies": 11
+          "sample_id": 3,
+          "score": 0.7,
+          "field_scores": {
+            "timestamp": 1.0,
+            "source_ip": 1.0,
+            "destination_ip": 1.0,
+            "domain": 0.0,
+            "action": 0.0,
+            "result": 0.0,
+            "classification": 1.0,
+            "noise_level": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.33,
+          "status": "success"
         },
         {
-          "step": "Step 3: Threat Correlation",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.513704+00:00"
+          "sample_id": 4,
+          "score": 0.6667,
+          "field_scores": {
+            "timestamp": 1.0,
+            "username": 0.0,
+            "source_ip": 1.0,
+            "event_id": 0.0,
+            "domain": 1.0,
+            "action": 0.0,
+            "result": 1.0,
+            "classification": 1.0,
+            "noise_level": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0,
+            "note": 0.0
+          },
+          "elapsed_ms": 0.41,
+          "status": "success"
         },
         {
-          "step": "Step 3: Threat Correlation",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.513843+00:00",
-          "stages": 18
+          "sample_id": 5,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.08,
+          "status": "success"
         },
         {
-          "step": "Step 4: Mitigation Planning",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.513846+00:00"
+          "sample_id": 6,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
         },
         {
-          "step": "Step 4: Mitigation Planning",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.515262+00:00"
+          "sample_id": 7,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
         },
         {
-          "step": "Step 5: Incident Report",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.515266+00:00"
+          "sample_id": 8,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
         },
         {
-          "step": "Step 5: Incident Report",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.515599+00:00"
+          "sample_id": 9,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.11,
+          "status": "success"
+        },
+        {
+          "sample_id": 10,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 11,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 12,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 13,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 14,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 15,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 16,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 17,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 18,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 19,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 20,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 21,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
+        },
+        {
+          "sample_id": 22,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.1,
+          "status": "success"
+        },
+        {
+          "sample_id": 23,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 24,
+          "score": 1.0,
+          "field_scores": {
+            "hostname": 1.0,
+            "username": 1.0,
+            "source_ip": 1.0,
+            "classification": 1.0,
+            "severity": 1.0,
+            "escalation": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
         }
-      ],
-      "qc_notes": [
-        "QC-INFO: 4 investigation gap(s) identified."
-      ],
-      "status": "success"
+      ]
     },
-    {
-      "scenario": "Suspicious PowerShell + C2 Beaconing",
-      "score": 1.0,
-      "severity_predicted": "Critical",
-      "severity_expected": "Critical",
-      "severity_match": 1.0,
-      "stages_found": 3,
-      "stages_required_min": 2,
-      "key_findings": [
-        "Severity assessed as Critical.",
-        "2 behavioural anomaly/anomalies detected.",
-        "Attack progression identified: Execution \u2192 Exfiltration.",
-        "Likely objective(s): Data theft / intellectual property exfiltration.",
-        "Overall Risk: CRITICAL \u2014 highest-risk anomaly: Suspicious PowerShell Execution"
-      ],
-      "elapsed_ms": 0.99,
-      "pipeline_log": [
+    "anomaly_detection": {
+      "agent": "AnomalyDetectionAgent",
+      "samples_tested": 8,
+      "average_score": 0.4761,
+      "min_score": 0.0,
+      "max_score": 0.6,
+      "grade": "F  (Poor)",
+      "errors": 0,
+      "avg_latency_ms": 0.13,
+      "sample_results": [
         {
-          "step": "Step 1: Log Triage",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.515647+00:00"
+          "sample_id": 0,
+          "score": 0.5349,
+          "field_scores": {
+            "anomaly_type": 0.7,
+            "description": 0.0,
+            "confidence": 0.9743589743589743,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.48,
+          "status": "success"
         },
         {
-          "step": "Step 1: Log Triage",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.515778+00:00",
-          "severity": "Critical"
+          "sample_id": 1,
+          "score": 0.598,
+          "field_scores": {
+            "anomaly_type": 1.0,
+            "description": 0.0,
+            "confidence": 0.9898477157360406,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.05,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.515782+00:00"
+          "sample_id": 2,
+          "score": 0.598,
+          "field_scores": {
+            "anomaly_type": 1.0,
+            "description": 0.0,
+            "confidence": 0.9899497487437185,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.32,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.515871+00:00",
-          "anomalies": 2
+          "sample_id": 3,
+          "score": 0.5938,
+          "field_scores": {
+            "anomaly_type": 1.0,
+            "description": 0.0,
+            "confidence": 0.9689119170984456,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.06,
+          "status": "success"
         },
         {
-          "step": "Step 3: Threat Correlation",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.515873+00:00"
+          "sample_id": 4,
+          "score": 0.599,
+          "field_scores": {
+            "anomaly_type": 1.0,
+            "description": 0.0,
+            "confidence": 0.9948979591836735,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.04,
+          "status": "success"
         },
         {
-          "step": "Step 3: Threat Correlation",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.515980+00:00",
-          "stages": 3
+          "sample_id": 5,
+          "score": 0.6,
+          "field_scores": {
+            "anomaly_type": 1.0,
+            "description": 0.0,
+            "confidence": 1.0,
+            "attack_technique": 0.0,
+            "risk": 1.0
+          },
+          "elapsed_ms": 0.03,
+          "status": "success"
         },
         {
-          "step": "Step 4: Mitigation Planning",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.515985+00:00"
+          "sample_id": 6,
+          "score": 0.2853,
+          "field_scores": {
+            "anomaly_type": 0.0,
+            "description": 0.0,
+            "confidence": 0.9263157894736842,
+            "attack_technique": 0.0,
+            "risk": 0.5
+          },
+          "elapsed_ms": 0.05,
+          "status": "success"
         },
         {
-          "step": "Step 4: Mitigation Planning",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.516401+00:00"
-        },
-        {
-          "step": "Step 5: Incident Report",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.516404+00:00"
-        },
-        {
-          "step": "Step 5: Incident Report",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.516608+00:00"
+          "sample_id": 7,
+          "score": 0.0,
+          "field_scores": {
+            "anomaly_type": 0.0,
+            "description": 0.0,
+            "confidence": 0.0,
+            "attack_technique": 0.0,
+            "risk": 0.0
+          },
+          "elapsed_ms": 0.02,
+          "status": "success"
         }
-      ],
-      "qc_notes": [
-        "QC-INFO: 4 investigation gap(s) identified."
-      ],
-      "status": "success"
+      ]
     },
-    {
-      "scenario": "Cloud IAM Privilege Escalation",
-      "score": 0.75,
-      "severity_predicted": "Critical",
-      "severity_expected": "High",
-      "severity_match": 0.5,
-      "stages_found": 3,
-      "stages_required_min": 1,
-      "key_findings": [
-        "Severity assessed as Critical.",
-        "2 behavioural anomaly/anomalies detected.",
-        "Attack progression identified: Privilege Escalation.",
-        "Likely objective(s): Objective unclear \u2014 insufficient stage coverage to infer.",
-        "Overall Risk: CRITICAL \u2014 highest-risk anomaly: Cloud Privilege Escalation"
-      ],
-      "elapsed_ms": 0.91,
-      "pipeline_log": [
+    "threat_correlation": {
+      "agent": "ThreatCorrelationAgent",
+      "samples_tested": 4,
+      "average_score": 0.7503,
+      "min_score": 0.4953,
+      "max_score": 0.99,
+      "grade": "B  (Good)",
+      "errors": 0,
+      "avg_latency_ms": 0.09,
+      "sample_results": [
         {
-          "step": "Step 1: Log Triage",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.516641+00:00"
+          "sample_id": 0,
+          "score": 0.4953,
+          "field_scores": {
+            "stage": 0.0,
+            "mitre": 0.8333333333333334,
+            "confidence": 0.81
+          },
+          "elapsed_ms": 0.15,
+          "status": "success"
         },
         {
-          "step": "Step 1: Log Triage",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.516788+00:00",
-          "severity": "Critical"
+          "sample_id": 1,
+          "score": 0.966,
+          "field_scores": {
+            "stage": 1.0,
+            "mitre": 1.0,
+            "confidence": 0.83
+          },
+          "elapsed_ms": 0.08,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.516791+00:00"
+          "sample_id": 2,
+          "score": 0.55,
+          "field_scores": {
+            "stage": 0.5,
+            "mitre": 0.5,
+            "confidence": 0.75
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
         },
         {
-          "step": "Step 2: Anomaly Detection",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.516835+00:00",
-          "anomalies": 2
-        },
-        {
-          "step": "Step 3: Threat Correlation",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.516837+00:00"
-        },
-        {
-          "step": "Step 3: Threat Correlation",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.516900+00:00",
-          "stages": 3
-        },
-        {
-          "step": "Step 4: Mitigation Planning",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.516902+00:00"
-        },
-        {
-          "step": "Step 4: Mitigation Planning",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.517302+00:00"
-        },
-        {
-          "step": "Step 5: Incident Report",
-          "status": "starting",
-          "timestamp": "2026-06-14T13:09:33.517305+00:00"
-        },
-        {
-          "step": "Step 5: Incident Report",
-          "status": "success",
-          "timestamp": "2026-06-14T13:09:33.517522+00:00"
+          "sample_id": 3,
+          "score": 0.99,
+          "field_scores": {
+            "stage": 1.0,
+            "mitre": 1.0,
+            "confidence": 0.95
+          },
+          "elapsed_ms": 0.04,
+          "status": "success"
         }
-      ],
-      "qc_notes": [
-        "QC-INFO: 4 investigation gap(s) identified."
-      ],
-      "status": "success"
+      ]
     },
-    {
-      "scenario": "Benign Expected Login (should close early)",
-      "score": 1.0,
-      "severity_predicted": "Informational",
-      "severity_expected": "Informational",
-      "severity_match": 1.0,
-      "stages_found": 0,
-      "stages_required_min": 0,
-      "key_findings": [
-        "Event classified as expected activity by Log Triage Agent."
-      ],
-      "elapsed_ms": 0.1,
-      "pipeline_log": [
+    "mitigation_planning": {
+      "agent": "MitigationPlanningAgent",
+      "samples_tested": 4,
+      "average_score": 1.0,
+      "min_score": 1.0,
+      "max_score": 1.0,
+      "grade": "A+ (Excellent)",
+      "errors": 0,
+      "avg_latency_ms": 0.06,
+      "sample_results": [
         {
-          "step": "Early Close",
-          "reason": "Escalation=Close"
+          "sample_id": 0,
+          "score": 1.0,
+          "field_scores": {
+            "immediate": 1.0,
+            "short_term": 1.0,
+            "long_term": 1.0
+          },
+          "elapsed_ms": 0.08,
+          "status": "success"
+        },
+        {
+          "sample_id": 1,
+          "score": 1.0,
+          "field_scores": {
+            "immediate": 1.0,
+            "short_term": 1.0,
+            "long_term": 1.0
+          },
+          "elapsed_ms": 0.07,
+          "status": "success"
+        },
+        {
+          "sample_id": 2,
+          "score": 1.0,
+          "field_scores": {
+            "immediate": 1.0,
+            "short_term": 1.0,
+            "long_term": 1.0
+          },
+          "elapsed_ms": 0.04,
+          "status": "success"
+        },
+        {
+          "sample_id": 3,
+          "score": 1.0,
+          "field_scores": {
+            "immediate": 1.0,
+            "short_term": 1.0,
+            "long_term": 1.0
+          },
+          "elapsed_ms": 0.05,
+          "status": "success"
         }
-      ],
-      "qc_notes": [
-        "QC-PASS: Early close \u2014 benign event."
-      ],
-      "status": "success"
+      ]
+    },
+    "incident_report": {
+      "agent": "IncidentReportAgent",
+      "samples_tested": 3,
+      "average_score": 0.2778,
+      "min_score": 0.0,
+      "max_score": 0.5,
+      "grade": "F  (Poor)",
+      "errors": 0,
+      "avg_latency_ms": 0.09,
+      "sample_results": [
+        {
+          "sample_id": 0,
+          "score": 0.0,
+          "field_scores": {
+            "summary": 0.0,
+            "status": 0.0,
+            "recommendations": 0.0
+          },
+          "elapsed_ms": 0.1,
+          "status": "success"
+        },
+        {
+          "sample_id": 1,
+          "score": 0.3333,
+          "field_scores": {
+            "summary": 0.0,
+            "status": 1.0,
+            "recommendations": 0.0
+          },
+          "elapsed_ms": 0.1,
+          "status": "success"
+        },
+        {
+          "sample_id": 2,
+          "score": 0.5,
+          "field_scores": {
+            "summary": 0.0,
+            "status": 1.0,
+            "recommendations": 0.5
+          },
+          "elapsed_ms": 0.08,
+          "status": "success"
+        }
+      ]
+    },
+    "full_pipeline": {
+      "agent": "SOCOrchestrator (Full Pipeline)",
+      "scenarios_tested": 4,
+      "average_score": 0.9375,
+      "grade": "A+ (Excellent)",
+      "scenario_results": [
+        {
+          "scenario": "Brute-Force \u2192 Privilege Escalation \u2192 Exfiltration",
+          "score": 1.0,
+          "severity_predicted": "Critical",
+          "severity_expected": "Critical",
+          "severity_match": 1.0,
+          "stages_found": 9,
+          "stages_required_min": 3,
+          "key_findings": [
+            "Severity assessed as Critical.",
+            "6 behavioural anomaly/anomalies detected.",
+            "Attack progression identified: Initial Access \u2192 Execution \u2192 Privilege Escalation \u2192 Defense Evasion \u2192 Lateral Movement \u2192 Exfiltration.",
+            "Likely objective(s): Data theft / intellectual property exfiltration; Domain compromise / persistent access.",
+            "Overall Risk: CRITICAL \u2014 highest-risk anomaly: Privileged Group Modification"
+          ],
+          "elapsed_ms": 1.64,
+          "pipeline_log": [
+            {
+              "step": "Step 1: Log Triage",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.086231+00:00"
+            },
+            {
+              "step": "Step 1: Log Triage",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.086387+00:00",
+              "agent": "LogTriageAgent",
+              "elapsed_ms": 0.1,
+              "severity": "High"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.086391+00:00"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.086687+00:00",
+              "agent": "AnomalyDetectionAgent",
+              "elapsed_ms": 0.3,
+              "anomalies": 6
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.086690+00:00"
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.086849+00:00",
+              "agent": "ThreatCorrelationAgent",
+              "elapsed_ms": 0.1,
+              "stages": 9
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.086867+00:00"
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.087679+00:00",
+              "agent": "MitigationPlanningAgent",
+              "elapsed_ms": 0.8
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.087683+00:00"
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.087845+00:00",
+              "agent": "IncidentReportAgent",
+              "elapsed_ms": 0.2
+            }
+          ],
+          "qc_notes": [
+            "QC-INFO: Severity raised from triage=High to Critical based on anomaly risk.",
+            "QC-INFO: 4 investigation gap(s) identified."
+          ],
+          "status": "success"
+        },
+        {
+          "scenario": "Suspicious PowerShell + C2 Beaconing",
+          "score": 1.0,
+          "severity_predicted": "Critical",
+          "severity_expected": "Critical",
+          "severity_match": 1.0,
+          "stages_found": 3,
+          "stages_required_min": 2,
+          "key_findings": [
+            "Severity assessed as Critical.",
+            "2 behavioural anomaly/anomalies detected.",
+            "Attack progression identified: Execution \u2192 Command and Control.",
+            "Likely objective(s): Remote control of compromised host via C2 channel.",
+            "Overall Risk: CRITICAL \u2014 highest-risk anomaly: Suspicious PowerShell Execution"
+          ],
+          "elapsed_ms": 0.8,
+          "pipeline_log": [
+            {
+              "step": "Step 1: Log Triage",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.087872+00:00"
+            },
+            {
+              "step": "Step 1: Log Triage",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088025+00:00",
+              "agent": "LogTriageAgent",
+              "elapsed_ms": 0.1,
+              "severity": "Critical"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088028+00:00"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088116+00:00",
+              "agent": "AnomalyDetectionAgent",
+              "elapsed_ms": 0.1,
+              "anomalies": 2
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088118+00:00"
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088183+00:00",
+              "agent": "ThreatCorrelationAgent",
+              "elapsed_ms": 0.1,
+              "stages": 3
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088191+00:00"
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088555+00:00",
+              "agent": "MitigationPlanningAgent",
+              "elapsed_ms": 0.4
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088558+00:00"
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088655+00:00",
+              "agent": "IncidentReportAgent",
+              "elapsed_ms": 0.1
+            }
+          ],
+          "qc_notes": [
+            "QC-INFO: 4 investigation gap(s) identified."
+          ],
+          "status": "success"
+        },
+        {
+          "scenario": "Cloud IAM Privilege Escalation",
+          "score": 0.75,
+          "severity_predicted": "Critical",
+          "severity_expected": "High",
+          "severity_match": 0.5,
+          "stages_found": 3,
+          "stages_required_min": 1,
+          "key_findings": [
+            "Severity assessed as Critical.",
+            "2 behavioural anomaly/anomalies detected.",
+            "Attack progression identified: Privilege Escalation.",
+            "Likely objective(s): Objective unclear \u2014 insufficient stage coverage to infer.",
+            "Overall Risk: CRITICAL \u2014 highest-risk anomaly: Cloud Privilege Escalation"
+          ],
+          "elapsed_ms": 0.62,
+          "pipeline_log": [
+            {
+              "step": "Step 1: Log Triage",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088677+00:00"
+            },
+            {
+              "step": "Step 1: Log Triage",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088786+00:00",
+              "agent": "LogTriageAgent",
+              "elapsed_ms": 0.1,
+              "severity": "Critical"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088788+00:00"
+            },
+            {
+              "step": "Step 2: Anomaly Detection",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088824+00:00",
+              "agent": "AnomalyDetectionAgent",
+              "elapsed_ms": 0.0,
+              "anomalies": 2
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088826+00:00"
+            },
+            {
+              "step": "Step 3: Threat Correlation",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.088879+00:00",
+              "agent": "ThreatCorrelationAgent",
+              "elapsed_ms": 0.0,
+              "stages": 3
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.088885+00:00"
+            },
+            {
+              "step": "Step 4: Mitigation Planning",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.089173+00:00",
+              "agent": "MitigationPlanningAgent",
+              "elapsed_ms": 0.3
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.089175+00:00"
+            },
+            {
+              "step": "Step 5: Incident Report",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.089275+00:00",
+              "agent": "IncidentReportAgent",
+              "elapsed_ms": 0.1
+            }
+          ],
+          "qc_notes": [
+            "QC-INFO: 4 investigation gap(s) identified."
+          ],
+          "status": "success"
+        },
+        {
+          "scenario": "Benign Expected Login (should close early)",
+          "score": 1.0,
+          "severity_predicted": "Informational",
+          "severity_expected": "Informational",
+          "severity_match": 1.0,
+          "stages_found": 0,
+          "stages_required_min": 0,
+          "key_findings": [
+            "Event classified as expected activity by Log Triage Agent."
+          ],
+          "elapsed_ms": 0.07,
+          "pipeline_log": [
+            {
+              "step": "Step 1: Log Triage",
+              "status": "starting",
+              "timestamp": "2026-11-22T11:07:30.089300+00:00"
+            },
+            {
+              "step": "Step 1: Log Triage",
+              "status": "success",
+              "timestamp": "2026-11-22T11:07:30.089360+00:00",
+              "agent": "LogTriageAgent",
+              "elapsed_ms": 0.1,
+              "severity": "Informational"
+            },
+            {
+              "step": "Early Close",
+              "status": "closed",
+              "reason": "Escalation=Close"
+            }
+          ],
+          "qc_notes": [
+            "QC-PASS: Early close \u2014 benign event."
+          ],
+          "status": "success"
+        }
+      ]
     }
-  ]
+  }
 }

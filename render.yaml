@@ -1,0 +1,15 @@
+# One-click deploy on Render (Blueprint). Free instances sleep when idle and lose
+# their disk on restart; the simulator rebuilds history on boot (~1 min for 14 days).
+services:
+  - type: web
+    name: threatflow
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: THREATFLOW_BACKFILL_DAYS
+        value: "14"
+      - key: THREATFLOW_EVENTS_PER_HOUR
+        value: "1000"
+      # - key: THREATFLOW_INGEST_KEY      # set to enable POST /api/ingest for real telemetry
+      #   sync: false

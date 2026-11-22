@@ -94,6 +94,7 @@ class IncidentReportAgent(BaseAgent):
             d.get("type")
             or d.get("attack_type")
             or self._find_key(anomaly, "anomaly_type")
+            or self._primary_anomaly_type(anomaly)
             or "Security Incident"
         )
 
@@ -392,16 +393,20 @@ class IncidentReportAgent(BaseAgent):
                 return "\n".join(f"- **{k}**: {v}" for k, v in items.items())
             return str(items)
 
+        def cell(v):
+            return str(v).replace("|", "\\|").replace("\n", " ")
+
         def _mitre_row(m):
             if isinstance(m, dict):
-                return f"| {m.get('technique_id','?')} | {m.get('technique_name','?')} | {m.get('confidence', '?')} |"
-            return f"| {m} | — | — |"
+                return (f"| {cell(m.get('technique_id','?'))} | {cell(m.get('technique_name','?'))} "
+                        f"| {cell(m.get('confidence', '?'))} |")
+            return f"| {cell(m)} | — | — |"
         mitre_rows = "\n".join(
             _mitre_row(m) for m in report.get("mitre_attack_mapping", [])
         ) or "| - | No techniques mapped | - |"
 
         tl_rows = "\n".join(
-            f"| {t.get('time','?')} | {t.get('stage','?')} | {t.get('event','?')} |"
+            f"| {cell(t.get('time','?'))} | {cell(t.get('stage','?'))} | {cell(t.get('event','?'))} |"
             for t in report.get("timeline", [])
         ) or "| - | - | Timeline unavailable |"
 
@@ -479,6 +484,19 @@ class IncidentReportAgent(BaseAgent):
     # ──────────────────────────────────────────────────────────────────────
     # Tiny helper
     # ──────────────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _primary_anomaly_type(anomaly: Any) -> Optional[str]:
+        """Highest-risk (then highest-confidence) anomaly type, if any."""
+        if not isinstance(anomaly, dict):
+            return None
+        items = [a for a in anomaly.get("detected_anomalies", []) if isinstance(a, dict)]
+        if not items:
+            return None
+        order = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+        top = max(items, key=lambda a: (order.get(str(a.get("risk", "")).lower(), 0),
+                                        float(a.get("confidence", 0) or 0)))
+        return top.get("anomaly_type")
 
     @staticmethod
     def _find_key(d: Any, key: str):

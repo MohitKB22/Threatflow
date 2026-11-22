@@ -4,8 +4,14 @@ Base Agent class providing shared infrastructure for all SOC agents.
 
 import json
 import re
-from datetime import datetime
+from collections import deque
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
+
+
+# Each agent keeps a bounded run history: a long-running service (the dashboard
+# server) calls agents millions of times and must not grow memory unboundedly.
+RUN_HISTORY_LIMIT = 200
 
 
 class BaseAgent:
@@ -18,7 +24,7 @@ class BaseAgent:
         self.name = name
         self.description = description
         self.version = "1.0.0"
-        self._run_log: list[Dict] = []
+        self._run_log: deque = deque(maxlen=RUN_HISTORY_LIMIT)
 
     # ──────────────────────────────────────────
     # Public interface
@@ -28,7 +34,7 @@ class BaseAgent:
         """
         Entry point.  Records timing, calls analyze(), wraps in standard envelope.
         """
-        start = datetime.utcnow()
+        start = datetime.now(timezone.utc)
         try:
             result = self.analyze(data)
             status = "success"
@@ -38,10 +44,10 @@ class BaseAgent:
             status = "error"
             error = str(exc)
 
-        elapsed = (datetime.utcnow() - start).total_seconds()
+        elapsed = (datetime.now(timezone.utc) - start).total_seconds()
         entry = {
             "agent": self.name,
-            "timestamp": start.isoformat() + "Z",
+            "timestamp": start.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
             "elapsed_seconds": round(elapsed, 4),
             "status": status,
             "error": error,
@@ -86,7 +92,11 @@ class BaseAgent:
         ]
         for fmt in formats:
             try:
-                return datetime.strptime(raw.strip(), fmt).isoformat() + "Z"
+                if "%Y" in fmt:
+                    return datetime.strptime(raw.strip(), fmt).isoformat() + "Z"
+                # syslog stamps carry no year: assume the current one (instead of 1900)
+                year = datetime.now(timezone.utc).year
+                return datetime.strptime(f"{year} {raw.strip()}", f"%Y {fmt}").isoformat() + "Z"
             except ValueError:
                 continue
         return raw  # return as-is if no format matched
@@ -99,7 +109,7 @@ class BaseAgent:
         return {"name": self.name, "description": self.description, "version": self.version}
 
     def get_run_history(self) -> list[Dict]:
-        return self._run_log
+        return list(self._run_log)
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} name={self.name!r}>"

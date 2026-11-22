@@ -398,7 +398,7 @@ EXTRA_CORRELATION_SAMPLES = [
             ]
         },
         "expected_output": {
-            "attack_stages": ["Execution", "Exfiltration", "Collection"],
+            "attack_stages": ["Execution", "Command and Control", "Collection"],
             "mitre_techniques": ["T1059", "T1071", "T1074"],
             "confidence": 0.88,
             "attacker_objective": "Data theft via PowerShell loader"

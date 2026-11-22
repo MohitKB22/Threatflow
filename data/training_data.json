@@ -118,12 +118,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T14:02:00Z host=server0 EventID=4624 User=user0@corp.com SrcIP=118.239.168.37 Action=Login Result=Success"
+        "raw_log": "2024-06-01T18:01:00Z host=server0 EventID=4624 User=user0@corp.com SrcIP=20.57.124.178 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server0",
         "username": "user0@corp.com",
-        "source_ip": "118.239.168.37",
+        "source_ip": "20.57.124.178",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -131,12 +131,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T20:06:00Z host=server1 EventID=4625 User=user1@corp.com SrcIP=92.104.73.181 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T00:03:00Z host=server1 EventID=4625 User=user1@corp.com SrcIP=171.224.36.5 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server1",
         "username": "user1@corp.com",
-        "source_ip": "92.104.73.181",
+        "source_ip": "171.224.36.5",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -144,12 +144,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T15:35:00Z host=server2 EventID=4624 User=user2@corp.com SrcIP=39.5.148.12 Action=Login Result=Success"
+        "raw_log": "2024-06-01T13:54:00Z host=server2 EventID=4624 User=user2@corp.com SrcIP=94.48.26.1 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server2",
         "username": "user2@corp.com",
-        "source_ip": "39.5.148.12",
+        "source_ip": "94.48.26.1",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -157,12 +157,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T23:22:00Z host=server3 EventID=4625 User=user3@corp.com SrcIP=39.233.189.169 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T21:30:00Z host=server3 EventID=4625 User=user3@corp.com SrcIP=126.170.181.42 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server3",
         "username": "user3@corp.com",
-        "source_ip": "39.233.189.169",
+        "source_ip": "126.170.181.42",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -170,12 +170,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T03:31:00Z host=server4 EventID=4624 User=user4@corp.com SrcIP=34.13.85.158 Action=Login Result=Success"
+        "raw_log": "2024-06-01T12:11:00Z host=server4 EventID=4624 User=user4@corp.com SrcIP=147.134.59.96 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server4",
         "username": "user4@corp.com",
-        "source_ip": "34.13.85.158",
+        "source_ip": "147.134.59.96",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -183,12 +183,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T22:46:00Z host=server5 EventID=4625 User=user5@corp.com SrcIP=145.162.184.59 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T11:25:00Z host=server5 EventID=4625 User=user5@corp.com SrcIP=134.134.183.14 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server5",
         "username": "user5@corp.com",
-        "source_ip": "145.162.184.59",
+        "source_ip": "134.134.183.14",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -196,12 +196,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T21:17:00Z host=server6 EventID=4624 User=user6@corp.com SrcIP=2.220.167.85 Action=Login Result=Success"
+        "raw_log": "2024-06-01T03:02:00Z host=server6 EventID=4624 User=user6@corp.com SrcIP=194.197.123.5 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server6",
         "username": "user6@corp.com",
-        "source_ip": "2.220.167.85",
+        "source_ip": "194.197.123.5",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -209,12 +209,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T19:33:00Z host=server7 EventID=4625 User=user7@corp.com SrcIP=181.32.86.177 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T10:46:00Z host=server7 EventID=4625 User=user7@corp.com SrcIP=49.137.191.54 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server7",
         "username": "user7@corp.com",
-        "source_ip": "181.32.86.177",
+        "source_ip": "49.137.191.54",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -222,12 +222,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T02:00:00Z host=server8 EventID=4624 User=user8@corp.com SrcIP=183.175.94.179 Action=Login Result=Success"
+        "raw_log": "2024-06-01T10:57:00Z host=server8 EventID=4624 User=user8@corp.com SrcIP=79.113.85.43 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server8",
         "username": "user8@corp.com",
-        "source_ip": "183.175.94.179",
+        "source_ip": "79.113.85.43",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -235,12 +235,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T09:03:00Z host=server9 EventID=4625 User=user9@corp.com SrcIP=138.153.200.217 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T17:12:00Z host=server9 EventID=4625 User=user9@corp.com SrcIP=75.222.113.80 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server9",
         "username": "user9@corp.com",
-        "source_ip": "138.153.200.217",
+        "source_ip": "75.222.113.80",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -248,12 +248,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T05:53:00Z host=server10 EventID=4624 User=user10@corp.com SrcIP=75.51.84.206 Action=Login Result=Success"
+        "raw_log": "2024-06-01T14:48:00Z host=server10 EventID=4624 User=user10@corp.com SrcIP=144.228.177.190 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server10",
         "username": "user10@corp.com",
-        "source_ip": "75.51.84.206",
+        "source_ip": "144.228.177.190",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -261,12 +261,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T08:22:00Z host=server11 EventID=4625 User=user11@corp.com SrcIP=182.124.79.183 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T20:39:00Z host=server11 EventID=4625 User=user11@corp.com SrcIP=208.106.128.215 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server11",
         "username": "user11@corp.com",
-        "source_ip": "182.124.79.183",
+        "source_ip": "208.106.128.215",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -274,12 +274,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T22:33:00Z host=server12 EventID=4624 User=user12@corp.com SrcIP=83.175.227.66 Action=Login Result=Success"
+        "raw_log": "2024-06-01T13:42:00Z host=server12 EventID=4624 User=user12@corp.com SrcIP=124.32.51.133 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server12",
         "username": "user12@corp.com",
-        "source_ip": "83.175.227.66",
+        "source_ip": "124.32.51.133",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -287,12 +287,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T05:02:00Z host=server13 EventID=4625 User=user13@corp.com SrcIP=76.64.126.137 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T05:22:00Z host=server13 EventID=4625 User=user13@corp.com SrcIP=121.10.76.43 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server13",
         "username": "user13@corp.com",
-        "source_ip": "76.64.126.137",
+        "source_ip": "121.10.76.43",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -300,12 +300,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T21:15:00Z host=server14 EventID=4624 User=user14@corp.com SrcIP=159.245.63.128 Action=Login Result=Success"
+        "raw_log": "2024-06-01T15:50:00Z host=server14 EventID=4624 User=user14@corp.com SrcIP=148.154.118.13 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server14",
         "username": "user14@corp.com",
-        "source_ip": "159.245.63.128",
+        "source_ip": "148.154.118.13",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -313,12 +313,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T12:48:00Z host=server15 EventID=4625 User=user15@corp.com SrcIP=31.54.38.141 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T03:42:00Z host=server15 EventID=4625 User=user15@corp.com SrcIP=145.51.193.165 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server15",
         "username": "user15@corp.com",
-        "source_ip": "31.54.38.141",
+        "source_ip": "145.51.193.165",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -326,12 +326,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T00:39:00Z host=server16 EventID=4624 User=user16@corp.com SrcIP=154.90.231.13 Action=Login Result=Success"
+        "raw_log": "2024-06-01T18:44:00Z host=server16 EventID=4624 User=user16@corp.com SrcIP=32.26.130.55 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server16",
         "username": "user16@corp.com",
-        "source_ip": "154.90.231.13",
+        "source_ip": "32.26.130.55",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -339,12 +339,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T07:45:00Z host=server17 EventID=4625 User=user17@corp.com SrcIP=103.238.222.217 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T21:00:00Z host=server17 EventID=4625 User=user17@corp.com SrcIP=33.103.230.234 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server17",
         "username": "user17@corp.com",
-        "source_ip": "103.238.222.217",
+        "source_ip": "33.103.230.234",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -352,12 +352,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T19:28:00Z host=server18 EventID=4624 User=user18@corp.com SrcIP=210.83.81.102 Action=Login Result=Success"
+        "raw_log": "2024-06-01T07:22:00Z host=server18 EventID=4624 User=user18@corp.com SrcIP=103.151.115.197 Action=Login Result=Success"
       },
       "expected_output": {
         "hostname": "server18",
         "username": "user18@corp.com",
-        "source_ip": "210.83.81.102",
+        "source_ip": "103.151.115.197",
         "classification": "Authentication",
         "severity": "Informational",
         "escalation": "Close"
@@ -365,12 +365,12 @@
     },
     {
       "input": {
-        "raw_log": "2024-06-01T04:10:00Z host=server19 EventID=4625 User=user19@corp.com SrcIP=84.133.126.22 Action=Login Result=Failure"
+        "raw_log": "2024-06-01T03:00:00Z host=server19 EventID=4625 User=user19@corp.com SrcIP=152.239.114.236 Action=Login Result=Failure"
       },
       "expected_output": {
         "hostname": "server19",
         "username": "user19@corp.com",
-        "source_ip": "84.133.126.22",
+        "source_ip": "152.239.114.236",
         "classification": "Authentication",
         "severity": "High",
         "escalation": "Escalate"
@@ -752,7 +752,7 @@
       "expected_output": {
         "attack_stages": [
           "Execution",
-          "Exfiltration",
+          "Command and Control",
           "Collection"
         ],
         "mitre_techniques": [

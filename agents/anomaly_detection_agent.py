@@ -37,7 +37,21 @@ TECHNIQUE_MAP = {
     "persistence":          ("T1547",     "Boot or Logon Autostart Execution"),
     "process_injection":    ("T1055",     "Process Injection"),
     "off_hours_activity":   ("T1078",     "Valid Accounts – off-hours use"),
+    "privileged_group":     ("T1098.007", "Account Manipulation: Additional Local or Domain Groups"),
 }
+
+# Privileged-group membership changes (Windows event IDs + command patterns)
+PRIV_GROUP_EVENT_IDS = {"4728", "4732", "4756"}
+PRIV_GROUP_PATTERNS = [
+    r"net(?:1)?(?:\.exe)?\s+(?:local)?group\s+.*admin.*\s/add",
+    r"Add-ADGroupMember\s+.*(?:Admins|Administrators)",
+    r"Add-LocalGroupMember\s+.*Administrators",
+    r"usermod\s+-aG\s+(?:sudo|wheel|root)",
+]
+
+# DNS tunnelling heuristics
+DNS_LABEL_LEN_THRESHOLD = 40        # a single DNS label this long is highly unusual
+DNS_TUNNEL_MIN_QUERIES = 5          # long-label queries to the same base domain
 
 
 class AnomalyDetectionAgent(BaseAgent):
@@ -72,6 +86,8 @@ class AnomalyDetectionAgent(BaseAgent):
             self._detect_cloud_priv_escalation,
             self._detect_credential_dumping,
             self._detect_lateral_movement,
+            self._detect_privileged_group_change,
+            self._detect_dns_tunneling,
         ]
         for detector in detectors:
             try:
@@ -108,10 +124,16 @@ class AnomalyDetectionAgent(BaseAgent):
     def _detect_brute_force(self, events: List[Dict]) -> Optional[List[Dict]]:
         """Same IP → many failed auth attempts against same user."""
         counter: Counter = Counter()
+        times: Dict[tuple, List[str]] = {}
+        hosts: Dict[tuple, set] = {}
         for e in events:
             if str(e.get("result", "")).lower() in ("failed", "failure") and e.get("src_ip"):
                 key = (e["src_ip"], e.get("user", e.get("username", "?")))
                 counter[key] += 1
+                if e.get("time"):
+                    times.setdefault(key, []).append(str(e["time"]))
+                if e.get("host"):
+                    hosts.setdefault(key, set()).add(e["host"])
 
         findings = []
         for (ip, user), count in counter.items():
@@ -120,7 +142,9 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append(self._build_anomaly(
                     atype="Brute Force Authentication",
                     description=f"{count} failed login attempts for '{user}' from {ip}.",
-                    evidence={"source_ip": ip, "target_user": user, "failed_attempts": count},
+                    evidence={"source_ip": ip, "target_user": user, "failed_attempts": count,
+                              **self._time_span(times.get((ip, user))),
+                              **({"hosts": sorted(hosts[(ip, user)])} if (ip, user) in hosts else {})},
                     confidence=min(0.99, 0.70 + count * 0.03),
                     risk="Critical" if count > 10 else "High",
                     technique_id=tid, technique_name=tname,
@@ -130,11 +154,14 @@ class AnomalyDetectionAgent(BaseAgent):
     def _detect_password_spray(self, events: List[Dict]) -> Optional[List[Dict]]:
         """Same IP, multiple distinct users failed."""
         ip_users: Dict[str, set] = {}
+        ip_times: Dict[str, List[str]] = {}
         for e in events:
             if str(e.get("result", "")).lower() in ("failed", "failure") and e.get("src_ip"):
                 ip = e["src_ip"]
                 user = e.get("user", e.get("username", "?"))
                 ip_users.setdefault(ip, set()).add(user)
+                if e.get("time"):
+                    ip_times.setdefault(ip, []).append(str(e["time"]))
 
         findings = []
         for ip, users in ip_users.items():
@@ -143,7 +170,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append(self._build_anomaly(
                     atype="Password Spraying",
                     description=f"{len(users)} distinct accounts targeted from {ip}.",
-                    evidence={"source_ip": ip, "targeted_accounts": list(users)},
+                    evidence={"source_ip": ip, "targeted_accounts": sorted(users),
+                              **self._time_span(ip_times.get(ip))},
                     confidence=0.90,
                     risk="High",
                     technique_id=tid, technique_name=tname,
@@ -166,7 +194,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append(self._build_anomaly(
                     atype="Impossible Travel",
                     description=f"User '{user}' authenticated from {locations} — impossible without credential compromise.",
-                    evidence={"user": user, "locations": locations},
+                    evidence={"user": user, "locations": locations,
+                              **self._time_span([str(e["time"]) for e in evts if e.get("time")])},
                     confidence=0.95,
                     risk="Critical",
                     technique_id=tid, technique_name=tname,
@@ -177,15 +206,16 @@ class AnomalyDetectionAgent(BaseAgent):
     def _detect_powershell_abuse(events: List[Dict]) -> Optional[List[Dict]]:
         """Suspicious PowerShell execution patterns."""
         import re
+        # (regex, analyst-friendly label)
         SUSPICIOUS_PATTERNS = [
-            r"-[Ee]nc(?:odedCommand)?",
-            r"-[Nn][Oo][Pp](?:rofile)?",
-            r"-[Ww]\s*[Hh]idden",
-            r"IEX\s*\(",
-            r"Invoke-Expression",
-            r"DownloadString|DownloadFile|WebClient",
-            r"FromBase64String",
-            r"Net\.WebClient",
+            (r"-[Ee]nc(?:odedCommand)?\b", "-EncodedCommand"),
+            (r"-[Nn][Oo][Pp](?:rofile)?\b", "-NoProfile"),
+            (r"-[Ww](?:indowStyle)?\s*[Hh]idden", "hidden window"),
+            (r"IEX\s*\(", "IEX"),
+            (r"Invoke-Expression", "Invoke-Expression"),
+            (r"DownloadString|DownloadFile", "remote download"),
+            (r"FromBase64String", "Base64 decode"),
+            (r"Net\.WebClient|WebClient", "Net.WebClient"),
         ]
         findings = []
         for e in events:
@@ -193,12 +223,16 @@ class AnomalyDetectionAgent(BaseAgent):
             proc = e.get("process", "")
             if "powershell" not in proc.lower() and "powershell" not in cmdline.lower():
                 continue
-            hits = [p for p in SUSPICIOUS_PATTERNS if re.search(p, cmdline, re.IGNORECASE)]
+            hits = [label for p, label in SUSPICIOUS_PATTERNS if re.search(p, cmdline, re.IGNORECASE)]
             if hits:
                 findings.append({
                     "anomaly_type": "Suspicious PowerShell Execution",
-                    "description": f"PowerShell executed with suspicious flags/patterns: {hits}",
-                    "evidence": {"host": e.get("host"), "user": e.get("user"), "cmdline": cmdline},
+                    "description": (
+                        f"PowerShell on {e.get('host', '?')} executed with suspicious "
+                        f"patterns: {', '.join(hits)}."
+                    ),
+                    "evidence": {"host": e.get("host"), "user": e.get("user"), "cmdline": cmdline,
+                                 "time": e.get("time")},
                     "risk": "Critical",
                     "confidence": 0.97,
                     "mitre_technique": "T1059.001 – PowerShell",
@@ -229,7 +263,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append(self._build_anomaly(
                     atype="C2 Beaconing",
                     description=f"Host {host} beaconing to {dst} every ~{avg:.0f}s (regularity={regularity:.2f}).",
-                    evidence={"host": host, "dst_ip": dst, "beacon_interval_sec": round(avg), "samples": len(evts)},
+                    evidence={"host": host, "dst_ip": dst, "beacon_interval_sec": round(avg), "samples": len(evts),
+                              **self._time_span([str(e["time"]) for e in evts if e.get("time")])},
                     confidence=min(0.99, 0.70 + regularity * 0.29),
                     risk="High",
                     technique_id=tid, technique_name=tname,
@@ -245,7 +280,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append(self._build_anomaly(
                     atype="Potential Data Exfiltration",
                     description=f"{mb:.1f} MB transferred from {e.get('host')} to {e.get('dst_ip')}.",
-                    evidence={"host": e.get("host"), "dst_ip": e.get("dst_ip"), "size_mb": mb},
+                    evidence={"host": e.get("host"), "dst_ip": e.get("dst_ip"), "size_mb": mb,
+                              "time": e.get("time")},
                     confidence=0.80,
                     risk="High",
                     technique_id=tid, technique_name=tname,
@@ -254,26 +290,49 @@ class AnomalyDetectionAgent(BaseAgent):
 
     @staticmethod
     def _detect_off_hours(events: List[Dict]) -> Optional[List[Dict]]:
-        """Logins between 22:00–05:00 for non-service accounts."""
-        findings = []
+        """Activity between 22:00–05:00 for non-service accounts.
+
+        Aggregated to ONE finding per user so a burst of after-hours events
+        produces a single anomaly (with the event count and time span) instead
+        of flooding the timeline with near-identical findings.
+        """
+        per_user: Dict[str, Dict] = {}
         for e in events:
             t = e.get("time", "")
             user = e.get("user", e.get("username", ""))
-            if not t or "svc_" in user.lower():
+            if not t or not user or "svc_" in str(user).lower():
+                continue
+            # A failed logon is an attempt *against* the account, not activity by it.
+            if str(e.get("result", "")).lower() in ("failed", "failure"):
                 continue
             try:
                 hour = int(str(t).split(":")[0])
-                if hour >= 22 or hour <= 5:
-                    findings.append({
-                        "anomaly_type": "Off-Hours Activity",
-                        "description": f"User '{user}' active at {t} — outside business hours.",
-                        "evidence": {"user": user, "time": t, "host": e.get("host")},
-                        "risk": "Medium",
-                        "confidence": 0.70,
-                        "mitre_technique": "T1078 – Valid Accounts",
-                    })
             except (ValueError, IndexError):
-                pass
+                continue
+            if hour >= 22 or hour <= 5:
+                bucket = per_user.setdefault(user, {"times": [], "hosts": set()})
+                bucket["times"].append(str(t))
+                host = e.get("host") or e.get("src_host")
+                if host:
+                    bucket["hosts"].add(host)
+
+        findings = []
+        for user, info in per_user.items():
+            times = sorted(info["times"])
+            count = len(times)
+            span = times[0] if count == 1 else f"{times[0]}–{times[-1]}"
+            findings.append({
+                "anomaly_type": "Off-Hours Activity",
+                "description": (
+                    f"User '{user}' active at {span} — outside business hours"
+                    + (f" ({count} events)." if count > 1 else ".")
+                ),
+                "evidence": {"user": user, "time": times[0], "times": times,
+                             "event_count": count, "hosts": sorted(info["hosts"])},
+                "risk": "Medium",
+                "confidence": 0.70 if count == 1 else min(0.85, 0.70 + 0.03 * count),
+                "mitre_technique": "T1078 – Valid Accounts",
+            })
         return findings or None
 
     @staticmethod
@@ -287,7 +346,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append({
                     "anomaly_type": "Cloud Privilege Escalation",
                     "description": f"High-risk cloud IAM action '{e.get('action')}' by '{e.get('user')}'.",
-                    "evidence": {"user": e.get("user"), "action": e.get("action"), "policy": e.get("policy")},
+                    "evidence": {"user": e.get("user"), "action": e.get("action"), "policy": e.get("policy"),
+                                 "src_ip": e.get("src_ip"), "time": e.get("time")},
                     "risk": "Critical",
                     "confidence": 0.95,
                     "mitre_technique": "T1098 – Account Manipulation",
@@ -306,7 +366,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append({
                     "anomaly_type": "Credential Dumping",
                     "description": f"Credential-dumping tool indicators found: {hits}",
-                    "evidence": {"host": e.get("host"), "user": e.get("user"), "cmdline": cmdline},
+                    "evidence": {"host": e.get("host"), "user": e.get("user"), "cmdline": cmdline,
+                                 "time": e.get("time")},
                     "risk": "Critical",
                     "confidence": 0.98,
                     "mitre_technique": "T1003 – OS Credential Dumping",
@@ -323,16 +384,95 @@ class AnomalyDetectionAgent(BaseAgent):
                 findings.append({
                     "anomaly_type": "Lateral Movement",
                     "description": f"Lateral movement via {e.get('method')} from {e.get('src_host')} to {e.get('dst_host')}.",
-                    "evidence": {"src_host": e.get("src_host"), "dst_host": e.get("dst_host"), "method": e.get("method"), "user": e.get("user")},
+                    "evidence": {"src_host": e.get("src_host"), "dst_host": e.get("dst_host"), "method": e.get("method"),
+                                 "user": e.get("user"), "time": e.get("time")},
                     "risk": "High",
                     "confidence": 0.90,
                     "mitre_technique": "T1047 – WMI / T1021 – Remote Services",
                 })
         return findings or None
 
+    def _detect_privileged_group_change(self, events: List[Dict]) -> Optional[List[Dict]]:
+        """Accounts added to Domain Admins / local Administrators / sudo groups."""
+        import re
+        findings = []
+        for e in events:
+            cmdline = str(e.get("cmdline", e.get("command_line", "")))
+            event_id = str(e.get("event_id", e.get("EventID", "")))
+            hit = event_id in PRIV_GROUP_EVENT_IDS or any(
+                re.search(p, cmdline, re.IGNORECASE) for p in PRIV_GROUP_PATTERNS
+            )
+            if not hit:
+                continue
+            tid, tname = TECHNIQUE_MAP["privileged_group"]
+            target = e.get("target_user") or self._group_add_target(cmdline)
+            findings.append(self._build_anomaly(
+                atype="Privileged Group Modification",
+                description=(
+                    f"Account '{target or '?'}' added to a privileged group on "
+                    f"{e.get('host', '?')} by '{e.get('user', '?')}'."
+                ),
+                evidence={"host": e.get("host"), "user": e.get("user"),
+                          "target_user": target, "cmdline": cmdline or None,
+                          "event_id": event_id or None, "time": e.get("time")},
+                confidence=0.93,
+                risk="Critical",
+                technique_id=tid, technique_name=tname,
+            ))
+        return findings or None
+
+    @staticmethod
+    def _group_add_target(cmdline: str) -> Optional[str]:
+        import re
+        m = re.search(r"group\s+(?:'[^']+'|\"[^\"]+\"|\S+)\s+(\S+)\s+/add", cmdline, re.IGNORECASE)
+        return m.group(1).strip("'\"") if m else None
+
+    def _detect_dns_tunneling(self, events: List[Dict]) -> Optional[List[Dict]]:
+        """Many DNS queries with abnormally long labels to the same base domain."""
+        per_domain: Dict[tuple, List[str]] = {}
+        dns_times: Dict[tuple, List[str]] = {}
+        for e in events:
+            query = str(e.get("query", e.get("dns_query", "")))
+            if not query or "." not in query:
+                continue
+            labels = query.strip(".").split(".")
+            if max(len(l) for l in labels) < DNS_LABEL_LEN_THRESHOLD:
+                continue
+            base = ".".join(labels[-2:])
+            per_domain.setdefault((e.get("host"), base), []).append(query)
+            if e.get("time"):
+                dns_times.setdefault((e.get("host"), base), []).append(str(e["time"]))
+
+        findings = []
+        for (host, base), queries in per_domain.items():
+            if len(queries) < DNS_TUNNEL_MIN_QUERIES:
+                continue
+            tid, tname = TECHNIQUE_MAP["dns_tunneling"]
+            findings.append(self._build_anomaly(
+                atype="DNS Tunneling",
+                description=(
+                    f"Host {host or '?'} sent {len(queries)} DNS queries with encoded "
+                    f"long subdomains to {base}."
+                ),
+                evidence={"host": host, "domain": base, "query_count": len(queries),
+                          "sample_query": queries[0], **self._time_span(dns_times.get((host, base)))},
+                confidence=min(0.97, 0.80 + 0.01 * len(queries)),
+                risk="High",
+                technique_id=tid, technique_name=tname,
+            ))
+        return findings or None
+
     # ──────────────────────────────────────────────────────────────────────
     # Aggregation helpers
     # ──────────────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _time_span(times: Optional[List[str]]) -> Dict:
+        """{'time', 'first_seen', 'last_seen'} for a list of HH:MM:SS / ISO strings."""
+        times = sorted(t for t in (times or []) if t)
+        if not times:
+            return {}
+        return {"time": times[0], "first_seen": times[0], "last_seen": times[-1]}
 
     @staticmethod
     def _build_anomaly(atype, description, evidence, confidence, risk, technique_id, technique_name) -> Dict:
@@ -372,4 +512,8 @@ class AnomalyDetectionAgent(BaseAgent):
                 steps.add("Force password reset for all potentially harvested accounts.")
             if "lateral" in atype:
                 steps.add("Segment affected network zones; review SMB/WMI access control lists.")
+            if "privileged group" in atype:
+                steps.add("Revert the group membership change and audit who performed it.")
+            if "dns tunnel" in atype:
+                steps.add("Sinkhole the tunnelling domain; inspect the host for DNS-based C2 implants.")
         return sorted(steps) or ["No specific next steps — monitor for escalation."]

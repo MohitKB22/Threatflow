@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+.pytest_cache
+var/
+*.db*
+scripts/node_modules
+tests/
+reports/
+data/
+models/

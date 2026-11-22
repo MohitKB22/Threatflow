@@ -1,1 +1,3 @@
-pytest>=7.0
+# Runtime: the agent pipeline itself is pure Python; these power the dashboard server.
+fastapi>=0.110
+uvicorn>=0.29
