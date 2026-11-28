@@ -1,7 +1,4 @@
 # ThreatFlow — Multi-Agent SOC Platform
-
-![ThreatFlow dashboard](docs/dashboard-overview.png)
-
 ThreatFlow is a Security Operations Centre (SOC) platform built around a pipeline of
 five specialised, deterministic analysis agents coordinated by a master orchestrator.
 Raw security telemetry goes in. Triage decisions, behavioural anomalies, an ATT&CK
