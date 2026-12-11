@@ -6,6 +6,7 @@ Produces per-agent metrics and an overall system score.
 
 import json
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -433,7 +434,7 @@ def run_all_tests(save_path: str = "reports/test_results.json") -> Dict:
         "overall_system_score": round(overall, 4),
         "overall_grade":        _grade(overall),
         "agents_tested":        len(all_results),
-        "timestamp":            datetime.now(timezone.utc).isoformat() if True else "",
+        "timestamp":            datetime.now(timezone.utc).isoformat(),
         "per_agent_results":    all_results,
     }
 

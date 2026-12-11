@@ -24,6 +24,7 @@ ATTACK_STAGES = [
     "Discovery",
     "Lateral Movement",
     "Collection",
+    "Command and Control",
     "Exfiltration",
     "Impact",
 ]
@@ -42,8 +43,10 @@ ANOMALY_TO_STAGE: List[Tuple[str, str, str, str]] = [
     ("persistence",          "Persistence",          "T1547",     "Boot/Logon Autostart Execution"),
     ("registry",             "Persistence",          "T1547.001", "Registry Run Keys"),
     ("scheduled task",       "Persistence",          "T1053",     "Scheduled Task/Job"),
-    ("privilege escalation", "Privilege Escalation", "T1068",     "Exploitation for Privilege Escalation"),
+    ("privileged group",     "Privilege Escalation", "T1098.007", "Account Manipulation: Additional Local or Domain Groups"),
+    # specific cloud mapping must win over the generic "privilege escalation" keyword
     ("cloud priv",           "Privilege Escalation", "T1098",     "Account Manipulation"),
+    ("privilege escalation", "Privilege Escalation", "T1068",     "Exploitation for Privilege Escalation"),
     ("domain admin",         "Privilege Escalation", "T1078.002", "Valid Accounts: Domain Accounts"),
     ("defense evasion",      "Defense Evasion",      "T1070",     "Indicator Removal"),
     ("log clear",            "Defense Evasion",      "T1070.001", "Clear Windows Event Logs"),
@@ -56,11 +59,11 @@ ANOMALY_TO_STAGE: List[Tuple[str, str, str, str]] = [
     ("data staging",         "Collection",           "T1074",     "Data Staged"),
     ("collection",           "Collection",           "T1119",     "Automated Collection"),
     ("exfiltration",         "Exfiltration",         "T1041",     "Exfiltration Over C2 Channel"),
-    ("dns tunnel",           "Exfiltration",         "T1071.004", "DNS Application Layer Protocol"),
+    ("dns tunnel",           "Command and Control",  "T1071.004", "Application Layer Protocol: DNS"),
     ("ransomware",           "Impact",               "T1486",     "Data Encrypted for Impact"),
     ("wiper",                "Impact",               "T1485",     "Data Destruction"),
     ("large transfer",       "Exfiltration",         "T1048",     "Exfiltration Over Alternative Protocol"),
-    ("beaconing",            "Exfiltration",         "T1071.001", "Web Protocols C2"),
+    ("beaconing",            "Command and Control",  "T1071.001", "Application Layer Protocol: Web Protocols"),
     ("off-hours",            "Defense Evasion",      "T1078",     "Valid Accounts – Unusual Hours"),
     # Raw event type= fields from training data
     ("brute_force",          "Initial Access",       "T1110.001", "Brute Force: Password Guessing"),
@@ -78,11 +81,13 @@ ANOMALY_TO_STAGE: List[Tuple[str, str, str, str]] = [
     ("wmiexec",              "Lateral Movement",     "T1047",     "Windows Management Instrumentation"),
     ("psexec",               "Lateral Movement",     "T1021.002", "Remote Services: SMB/Windows Admin Shares"),
     ("rdp",                  "Lateral Movement",     "T1021.001", "Remote Services: Remote Desktop Protocol"),
-    ("ssh",                  "Initial Access",       "T1021.004", "Remote Services: SSH"),
+    # SSH logons reaching an internet-facing service are Initial Access via
+    # External Remote Services (T1133); T1021.004 is the *lateral-movement* variant.
+    ("ssh",                  "Initial Access",       "T1133",     "External Remote Services"),
     # Data exfil specifics
     ("potential data exfil", "Exfiltration",         "T1041",     "Exfiltration Over C2 Channel"),
     ("data exfiltration",    "Exfiltration",         "T1041",     "Exfiltration Over C2 Channel"),
-    ("c2 beaconing",         "Exfiltration",         "T1071.001", "Web Protocols C2"),
+    ("c2 beaconing",         "Command and Control",  "T1071.001", "Application Layer Protocol: Web Protocols"),
     # Cloud specifics
     ("cloud privilege",      "Privilege Escalation", "T1098",     "Account Manipulation"),
     ("iam",                  "Privilege Escalation", "T1098",     "Account Manipulation"),
@@ -239,6 +244,10 @@ class ThreatCorrelationAgent(BaseAgent):
                 "original": item,
             })
 
+        # Raw events that map to the same stage/technique/activity/location are
+        # collapsed into ONE correlated item (e.g. 25 failed SSH logins become
+        # "SSH login on web-01 — 25 events") so timelines stay readable.
+        groups: Dict[tuple, Dict] = {}
         for event in raw_events:
             # Try to infer stage from event classification or action or type
             lookup_text = self._event_to_lookup_text(event)
@@ -248,23 +257,78 @@ class ThreatCorrelationAgent(BaseAgent):
             raw_log = str(event.get("raw_log", event.get("log", ""))).lower()
             combined = lookup_text + " " + classification + " " + action + " " + raw_log
             stage, technique_id, technique_name = self._lookup_stage(combined)
-            if stage != "Unknown":
-                staged.append({
+            if stage == "Unknown":
+                continue
+            what, where = self._describe_parts(event)
+            key = (stage, technique_id, what, where)
+            g = groups.get(key)
+            if g is None:
+                groups[key] = {
                     "source": "raw_event",
                     "attack_stage": stage,
                     "stage_order": STAGE_ORDER.get(stage, 99),
                     "technique_id": technique_id,
                     "technique_name": technique_name,
-                    "description": f"{event.get('action', 'Event')} on {event.get('hostname', event.get('host', '?'))}",
+                    "description": self._describe_raw_event(event),
                     "evidence": event,
                     "confidence": 0.65,
                     "risk": event.get("severity", "Medium"),
                     "original": event,
-                })
+                    "event_count": 1,
+                    "_users": [u for u in [event.get("user") or event.get("username")] if u],
+                }
+            else:
+                g["event_count"] += 1
+                u = event.get("user") or event.get("username")
+                if u and u not in g["_users"]:
+                    g["_users"].append(u)
+
+        for g in groups.values():
+            users = g.pop("_users")
+            n = g["event_count"]
+            if n > 1:
+                what, where = self._describe_parts(g["original"])
+                desc = " ".join(p for p in (str(what), where) if p) + f" — {n} events"
+                if users:
+                    shown = ", ".join(users[:3]) + (f" +{len(users) - 3}" if len(users) > 3 else "")
+                    desc += f" (user{'s' if len(users) > 1 else ''}: {shown})"
+                g["description"] = desc
+                # Repetition corroborates the signal a little.
+                g["confidence"] = round(min(0.80, 0.65 + 0.01 * n), 2)
+            staged.append(g)
 
         # Sort by kill-chain stage order
         staged.sort(key=lambda x: x["stage_order"])
         return staged
+
+    @classmethod
+    def _describe_raw_event(cls, event: Dict) -> str:
+        """Human-readable one-liner for a raw event (used in the attack timeline)."""
+        what, where = cls._describe_parts(event)
+        user = event.get("user") or event.get("username")
+        who = f"(user {user})" if user else ""
+        return " ".join(part for part in (str(what), where, who) if part)
+
+    @staticmethod
+    def _describe_parts(event: Dict):
+        """(what happened, where it happened) for a raw event."""
+        what = (
+            event.get("action")
+            or (f"{event['method']} remote execution" if event.get("method") else None)
+            or event.get("process")
+            or event.get("event_type")
+            or event.get("type")
+            or "Event"
+        )
+        cmd = event.get("cmdline") or event.get("command_line")
+        if cmd and event.get("process"):
+            what = f"{event['process']}: {str(cmd)[:120]}"
+        if event.get("src_host") and event.get("dst_host"):
+            where = f"from {event['src_host']} to {event['dst_host']}"
+        else:
+            host = event.get("hostname") or event.get("host") or event.get("src_host")
+            where = f"on {host}" if host else ""
+        return what, where
 
     @staticmethod
     def _lookup_stage(text: str) -> Tuple[str, str, str]:
@@ -282,10 +346,13 @@ class ThreatCorrelationAgent(BaseAgent):
         timeline = []
         for item in staged:
             ev = item.get("original", {})
+            evidence = ev.get("evidence") if isinstance(ev.get("evidence"), dict) else {}
             ts = (
                 ev.get("time")
                 or ev.get("timestamp")
                 or ev.get("extracted_indicators", {}).get("timestamp")
+                or evidence.get("time")
+                or evidence.get("first_seen")
                 or "Unknown"
             )
             timeline.append({
@@ -381,6 +448,8 @@ class ThreatCorrelationAgent(BaseAgent):
             objectives.append("Domain compromise / persistent access")
         if "Credential Access" in stage_set:
             objectives.append("Credential harvesting for further attacks")
+        if "Command and Control" in stage_set:
+            objectives.append("Remote control of compromised host via C2 channel")
         if not objectives:
             objectives.append("Objective unclear — insufficient stage coverage to infer")
         return objectives

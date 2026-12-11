@@ -16,6 +16,14 @@ from .mitigation_planning_agent import MitigationPlanningAgent
 from .incident_report_agent import IncidentReportAgent
 
 
+# Kill-chain escalation: a correlated chain that spans this many distinct
+# ATT&CK stages — or that reaches a terminal stage after several hops — is
+# treated as Critical even if no single anomaly was rated Critical on its own.
+KILL_CHAIN_CRITICAL_STAGES = 4
+TERMINAL_STAGES = {"Exfiltration", "Impact"}
+TERMINAL_STAGE_MIN_HOPS = 3
+
+
 class SOCOrchestrator(BaseAgent):
     """
     Master orchestrator that runs the full SOC pipeline:
@@ -53,12 +61,14 @@ class SOCOrchestrator(BaseAgent):
         triage_result = self.triage_agent.run(data)
         triage_output = triage_result.get("result", {})
         self._log_step("Step 1: Log Triage", triage_result["status"],
+                       agent=self.triage_agent.name,
+                       elapsed_ms=self._ms(triage_result),
                        severity=triage_output.get("severity"))
 
         # Only escalate if triage says so
         escalation = triage_output.get("escalation_recommendation", "Monitor")
         if escalation == "Close":
-            return self._early_close(triage_output, start)
+            return self._early_close(triage_output, start, self._pipeline_log)
 
         # ── Step 2: Anomaly Detection ─────────────────────────────────────
         self._log_step("Step 2: Anomaly Detection", "starting")
@@ -67,6 +77,8 @@ class SOCOrchestrator(BaseAgent):
         anomaly_result = self.anomaly_agent.run(anomaly_input)
         anomaly_output = anomaly_result.get("result", {})
         self._log_step("Step 2: Anomaly Detection", anomaly_result["status"],
+                       agent=self.anomaly_agent.name,
+                       elapsed_ms=self._ms(anomaly_result),
                        anomalies=anomaly_output.get("total_anomalies", 0))
 
         # ── Step 3: Threat Correlation ────────────────────────────────────
@@ -79,7 +91,15 @@ class SOCOrchestrator(BaseAgent):
         correlation_result = self.correlation_agent.run(correlation_input)
         correlation_output = correlation_result.get("result", {})
         self._log_step("Step 3: Threat Correlation", correlation_result["status"],
+                       agent=self.correlation_agent.name,
+                       elapsed_ms=self._ms(correlation_result),
                        stages=len(correlation_output.get("correlated_events", [])))
+
+        # Authoritative severity is decided BEFORE mitigation/reporting so that
+        # every downstream artefact (plan, report, summary) agrees on it.
+        severity, escalation_reason = self._assess_severity(
+            triage_output, anomaly_output, correlation_output
+        )
 
         # ── Step 4: Mitigation Planning ───────────────────────────────────
         self._log_step("Step 4: Mitigation Planning", "starting")
@@ -87,11 +107,13 @@ class SOCOrchestrator(BaseAgent):
             "triage":      triage_output,
             "anomaly":     anomaly_output,
             "correlation": correlation_output,
-            "severity":    triage_output.get("severity", "Medium"),
+            "severity":    severity,
         }
         mitigation_result = self.mitigation_agent.run(mitigation_input)
         mitigation_output = mitigation_result.get("result", {})
-        self._log_step("Step 4: Mitigation Planning", mitigation_result["status"])
+        self._log_step("Step 4: Mitigation Planning", mitigation_result["status"],
+                       agent=self.mitigation_agent.name,
+                       elapsed_ms=self._ms(mitigation_result))
 
         # ── Step 5: Incident Report ───────────────────────────────────────
         self._log_step("Step 5: Incident Report", "starting")
@@ -100,24 +122,67 @@ class SOCOrchestrator(BaseAgent):
             "anomaly":     anomaly_output,
             "correlation": correlation_output,
             "mitigation":  mitigation_output,
-            "severity":    triage_output.get("severity", "Medium"),
+            "severity":    severity,
         }
+        if isinstance(data, dict) and data.get("incident_id"):
+            report_input["incident_id"] = data["incident_id"]
         report_result = self.report_agent.run(report_input)
         report_output = report_result.get("result", {})
-        self._log_step("Step 5: Incident Report", report_result["status"])
+        self._log_step("Step 5: Incident Report", report_result["status"],
+                       agent=self.report_agent.name,
+                       elapsed_ms=self._ms(report_result))
 
         # ── Quality Control ───────────────────────────────────────────────
         qc_notes = self._quality_control(
             triage_output, anomaly_output, correlation_output,
-            mitigation_output, report_output
+            mitigation_output, report_output, severity, escalation_reason
         )
 
         # ── Assemble final output ─────────────────────────────────────────
         elapsed = (datetime.now(timezone.utc) - start).total_seconds()
         return self._build_final_output(
             triage_output, anomaly_output, correlation_output,
-            mitigation_output, report_output, qc_notes, elapsed
+            mitigation_output, report_output, qc_notes, elapsed, severity
         )
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Severity assessment
+    # ──────────────────────────────────────────────────────────────────────
+
+    def _assess_severity(self, triage: Dict, anomaly: Dict, correlation: Dict):
+        """Highest of: triage severity, max anomaly risk, kill-chain escalation.
+
+        Returns (severity, reason) where reason is None unless the kill-chain
+        rule raised the severity above what triage/anomaly scoring produced.
+        """
+        severity = triage.get("severity", "Unknown")
+        for a in anomaly.get("detected_anomalies", []):
+            r = a.get("risk", "")
+            if self.severity_score(r) > self.severity_score(severity):
+                severity = r
+        if severity in ("", "Unknown"):
+            severity = "Medium"
+
+        stages = list(dict.fromkeys(
+            e.get("attack_stage") for e in correlation.get("correlated_events", [])
+            if e.get("attack_stage") and e["attack_stage"] != "Unknown"
+        ))
+        reason = None
+        reaches_terminal = bool(TERMINAL_STAGES.intersection(stages))
+        if self.severity_score(severity) < self.severity_score("Critical") and (
+            len(stages) >= KILL_CHAIN_CRITICAL_STAGES
+            or (reaches_terminal and len(stages) >= TERMINAL_STAGE_MIN_HOPS)
+        ):
+            reason = (
+                f"Escalated {severity} → Critical: correlated kill chain spans "
+                f"{len(stages)} ATT&CK stages ({' → '.join(stages)})."
+            )
+            severity = "Critical"
+        return severity, reason
+
+    @staticmethod
+    def _ms(agent_result: Dict) -> float:
+        return round(float(agent_result.get("elapsed_seconds", 0.0)) * 1000, 3)
 
     # ──────────────────────────────────────────────────────────────────────
     # Input preparation helpers
@@ -153,6 +218,8 @@ class SOCOrchestrator(BaseAgent):
         correlation: Dict,
         mitigation: Dict,
         report: Dict,
+        severity: str = "",
+        escalation_reason: Optional[str] = None,
     ) -> List[str]:
         notes = []
 
@@ -160,13 +227,20 @@ class SOCOrchestrator(BaseAgent):
         if not anomaly.get("detected_anomalies"):
             notes.append("QC-WARN: No anomalies detected — verify telemetry completeness.")
 
-        # 2. Severity consistency
-        triage_sev = triage.get("severity", "")
+        # 2. Severity consistency (report must carry the authoritative severity)
+        final_sev = severity or triage.get("severity", "")
         report_sev = report.get("incident_overview", {}).get("severity", "")
-        if triage_sev and report_sev and triage_sev.lower() != report_sev.lower():
+        if final_sev and report_sev and final_sev.lower() != report_sev.lower():
             notes.append(
-                f"QC-WARN: Severity mismatch — triage={triage_sev}, report={report_sev}. "
-                "Using triage severity as authoritative."
+                f"QC-WARN: Severity mismatch — final={final_sev}, report={report_sev}."
+            )
+        triage_sev = triage.get("severity", "")
+        if escalation_reason:
+            notes.append(f"QC-INFO: {escalation_reason}")
+        elif triage_sev and final_sev and triage_sev.lower() != final_sev.lower():
+            notes.append(
+                f"QC-INFO: Severity raised from triage={triage_sev} to {final_sev} "
+                "based on anomaly risk."
             )
 
         # 3. MITRE mapping present
@@ -202,33 +276,22 @@ class SOCOrchestrator(BaseAgent):
         report: Dict,
         qc_notes: List[str],
         elapsed: float,
+        severity: str,
     ) -> Dict:
-        # Authoritative severity: highest of triage-assigned + max anomaly risk
-        triage_sev = triage.get("severity", "Unknown")
-        anomaly_risk = ""
-        for _a in anomaly.get("detected_anomalies", []):
-            r = _a.get("risk", "")
-            if self.severity_score(r) > self.severity_score(anomaly_risk):
-                anomaly_risk = r
-        if self.severity_score(triage_sev) >= self.severity_score(anomaly_risk):
-            severity = triage_sev
-        else:
-            severity = anomaly_risk
-        if severity in ("", "Unknown") and anomaly_risk:
-            severity = anomaly_risk
         confidence = correlation.get("confidence_level", "Unknown")
         timeline  = correlation.get("attack_timeline", [])
         mitre     = correlation.get("mitre_attack_mapping", [])
         immediate = mitigation.get("immediate_actions", {})
         anomalies = anomaly.get("detected_anomalies", [])
 
-        key_findings = self._key_findings(triage, anomaly, correlation)
+        key_findings = self._key_findings(triage, anomaly, correlation, severity)
         telemetry_needed = self._additional_telemetry(triage, anomaly, correlation)
 
         return {
             # ── Top-level summary ──────────────────────────────────────────
             "executive_summary":      report.get("executive_summary", ""),
             "severity":               severity,
+            "pipeline_path":          "full",
             "confidence":             confidence,
             "key_findings":           key_findings,
             "correlated_attack_timeline": timeline,
@@ -261,10 +324,11 @@ class SOCOrchestrator(BaseAgent):
     # ──────────────────────────────────────────────────────────────────────
 
     @staticmethod
-    def _key_findings(triage: Dict, anomaly: Dict, correlation: Dict) -> List[str]:
+    def _key_findings(triage: Dict, anomaly: Dict, correlation: Dict,
+                      severity: Optional[str] = None) -> List[str]:
         findings = []
 
-        sev = triage.get("severity")
+        sev = severity or triage.get("severity")
         if sev:
             findings.append(f"Severity assessed as {sev}.")
 
@@ -314,11 +378,13 @@ class SOCOrchestrator(BaseAgent):
     # ──────────────────────────────────────────────────────────────────────
 
     @staticmethod
-    def _early_close(triage_output: Dict, start: datetime) -> Dict:
+    def _early_close(triage_output: Dict, start: datetime,
+                     pipeline_log: Optional[List[Dict]] = None) -> Dict:
         elapsed = (datetime.now(timezone.utc) - start).total_seconds()
         return {
             "executive_summary": f"[{triage_output.get('severity', 'Informational')}] Event triaged as benign / expected activity by Log Triage Agent. Classification: {triage_output.get('initial_assessment', {}).get('classification', 'Unknown')}. No further escalation required.",
             "severity":          triage_output.get("severity", "Informational"),
+            "pipeline_path":     "early_close",
             "confidence":        "High (triage rules match known-good pattern)",
             "key_findings":      ["Event classified as expected activity by Log Triage Agent."],
             "correlated_attack_timeline": [],
@@ -328,7 +394,9 @@ class SOCOrchestrator(BaseAgent):
             "investigation_gaps":         [],
             "additional_telemetry_required": [],
             "quality_control_notes":      ["QC-PASS: Early close — benign event."],
-            "pipeline_log":               [{"step": "Early Close", "reason": "Escalation=Close"}],
+            "pipeline_log":               list(pipeline_log or []) + [
+                {"step": "Early Close", "status": "closed", "reason": "Escalation=Close"}
+            ],
             "pipeline_elapsed_sec":       round(elapsed, 4),
             "agent_outputs":              {"log_triage": triage_output},
         }

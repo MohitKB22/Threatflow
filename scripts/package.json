@@ -1,0 +1,17 @@
+{
+  "name": "threatflow-asset-build",
+  "private": true,
+  "description": "Build-time only: regenerates the vendored front-end assets in web/assets/vendor. The app itself needs no Node.",
+  "type": "module",
+  "scripts": {
+    "build": "node build_assets.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.2.0",
+    "d3-geo": "^3.1.1",
+    "lucide-static": "^1.77.0",
+    "marked": "^15.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
